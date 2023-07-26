@@ -31,7 +31,7 @@ public class VideoDialogFragment extends DialogFragment {
 
     private static final String ARG_VIDEO_URL = "videoUrl";
 
-    WebView webView;se
+    WebView webView;
 
     public VideoDialogFragment() {
         // Required empty public constructor
@@ -76,7 +76,7 @@ public class VideoDialogFragment extends DialogFragment {
         View view = inflater.inflate(R.layout.help_actifit, container, false);
 
         webView = view.findViewById(R.id.youtubePlayerView);
-        webView.setWebViewClient(new AppWebViewClients());
+        webView.setWebViewClient(new AppWebViewClients(view.findViewById(R.id.loader)));
 
         /*webView.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -121,48 +121,6 @@ public class VideoDialogFragment extends DialogFragment {
         });
 
         return view;
-    }
-
-    public class AppWebViewClients extends WebViewClient {
-        @Override
-        public boolean shouldOverrideUrlLoading(WebView view, String url) {
-            // TODO Auto-generated method stub
-            view.loadUrl(url);
-            return true;
-        }
-
-        @Override
-        public void onPageFinished(WebView view, String url) {
-            // TODO Auto-generated method stub
-            super.onPageFinished(view, url);
-            try {
-                // Adjust the WebView width dynamically based on the DialogFragment width
-
-                /*
-                int dialogWidth = getResources().getDisplayMetrics().widthPixels;
-                view.setLayoutParams(new LinearLayout.LayoutParams(dialogWidth, LinearLayout.LayoutParams.WRAP_CONTENT));
-                view.invalidate();
-
-                // Calculate the WebView's content width using JavaScript
-                webView.evaluateJavascript("(function() { return Math.max(document.body.scrollWidth, document.documentElement.scrollWidth, document.body.offsetWidth, document.documentElement.offsetWidth, document.body.clientWidth, document.documentElement.clientWidth); })();", new ValueCallback<String>() {
-                    @Override
-                    public void onReceiveValue(String value) {
-                        // Parse the content width obtained from JavaScript
-                        int contentWidth = Integer.parseInt(value);
-
-                        // Adjust the iframe width and height using JavaScript
-                        String js = "javascript:document.getElementById('player-iframe').width = '" + contentWidth + "';"
-                                + "document.getElementById('player-iframe').height = '" + (contentWidth * 3 / 4) + "';";
-                        webView.evaluateJavascript(js, null);
-                    }
-                });
-
-                 */
-            }catch(Exception genEx){
-                genEx.printStackTrace();
-            }
-
-        }
     }
 
     private class JavaScriptInterface {
