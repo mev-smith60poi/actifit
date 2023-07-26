@@ -10,17 +10,25 @@
 
     <TextView
         android:id="@+id/titleTextView"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:textSize="18sp"
         android:textColor="@android:color/black"
         android:padding="16dp"
-        android:gravity="center"
-        android:textStyle="bold"
+        android:gravity="left"
+
         android:layout_gravity="center"
         android:text="@string/tutorial_title"
         android:drawableStart="@drawable/actifit_logo" /> <!-- Add your icon drawable here -->
 
+    <ProgressBar
+        android:id="@+id/loader"
+        android:layout_width="25dp"
+        android:layout_height="match_parent"
+        android:layout_centerInParent="true"
+        android:layout_gravity="center"
+        android:progress="@integer/material_motion_duration_long_1"
+        android:visibility="gone" />
 
     <WebView
 
