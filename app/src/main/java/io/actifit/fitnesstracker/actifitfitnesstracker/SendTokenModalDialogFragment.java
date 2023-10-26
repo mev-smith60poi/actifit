@@ -10,9 +10,11 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.Spinner;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.fragment.app.DialogFragment;
@@ -34,10 +36,13 @@ import static com.amazonaws.mobile.auth.core.internal.util.ThreadUtils.runOnUiTh
 
 public class SendTokenModalDialogFragment extends DialogFragment {
     public Context ctx;
-    ListView socialView;
     float userBalance;
     RequestQueue queue;
     Spinner token;
+    LinearLayout tokenContainer;
+    TextView exchangeNote;
+    private boolean heToken = false;
+    String symbol;
 
     public SendTokenModalDialogFragment() {
 
@@ -46,10 +51,11 @@ public class SendTokenModalDialogFragment extends DialogFragment {
     public SendTokenModalDialogFragment(Context ctx, String userBalance, RequestQueue queue) {
         this.ctx = ctx;
         this.queue = queue;
-        //this.extraVotesList = extraVotesList;
+
         try {
             if (userBalance !="") {
-                this.userBalance = Float.parseFloat(userBalance);
+                //cleanup user balance from formatting, and parse
+                this.userBalance = Float.parseFloat(userBalance.replace(",", ""));
             }
         }catch(Exception ex){
             ex.printStackTrace();
@@ -60,7 +66,7 @@ public class SendTokenModalDialogFragment extends DialogFragment {
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         Dialog dialog = super.onCreateDialog(savedInstanceState);
-        //dialog.getWindow().requestFeature(STYLE_NO_TITLE);
+
         return dialog;
     }
 
@@ -75,7 +81,7 @@ public class SendTokenModalDialogFragment extends DialogFragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.send_token_modal, container, false);
-        //View voteModalLayout = LayoutInflater.from(ctx).inflate(R.layout.vote_modal, null);
+
         renderContent(view);
 
         return view;
@@ -83,30 +89,35 @@ public class SendTokenModalDialogFragment extends DialogFragment {
 
     private void renderContent(View view){
 
-        //AlertDialog.Builder voteDialogBuilder = new AlertDialog.Builder(ctx);
-        //View voteModalLayout = LayoutInflater.from(ctx).inflate(R.layout.vote_modal, null);
-        //View voteModalLayout = view;
         EditText recipient = view.findViewById(R.id.recipient);
 
         EditText amount = view.findViewById(R.id.amount);
 
         EditText memo = view.findViewById(R.id.memo);
 
+        Button maxButton = view.findViewById(R.id.max_btn);
+
         ProgressBar taskProgress = view.findViewById(R.id.loader);
 
         token = view.findViewById(R.id.token);
+        exchangeNote = view.findViewById(R.id.send_note);
+        tokenContainer = view.findViewById(R.id.tokenContainer);
 
-        //AlertDialog pointer = null;
+        if (isHeToken()){
+            tokenContainer.setVisibility(View.GONE);
+            exchangeNote.setVisibility(View.GONE);
+        }else{
+            tokenContainer.setVisibility(VISIBLE);
+            exchangeNote.setVisibility(VISIBLE);
+        }
 
         Button sendButton = view.findViewById(R.id.proceed_send_btn);
 
-        sendButton.setOnClickListener(v ->{
+        maxButton.setOnClickListener(v->{
+            amount.setText(userBalance+"");
+        });
 
-            //proceed_vote_btn.setOnClickListener(subview -> {
-            /*if (!TextUtils.isDigitsOnly(amount.getText())) {
-                Toast.makeText(ctx, ctx.getString(R.string.vote_percent_incorrect), Toast.LENGTH_SHORT).show();
-                return;
-            }*/
+        sendButton.setOnClickListener(v ->{
 
             final SharedPreferences sharedPreferences = ctx.getSharedPreferences("actifitSets",MODE_PRIVATE);
             String activKeyVal = sharedPreferences.getString("actvKey", "");
@@ -148,7 +159,6 @@ public class SendTokenModalDialogFragment extends DialogFragment {
                 //runOnUiThread(() -> {
                 try {
 
-
                     String op_name = "transfer";
 
                     JSONObject cstm_params = new JSONObject();
@@ -158,6 +168,34 @@ public class SendTokenModalDialogFragment extends DialogFragment {
                     cstm_params.put("amount", String.format("%.3f", amountVal) + " " + tokenName);
                     cstm_params.put("memo", memoVal);
                     //cstm_params.put("json", json_op_details);
+
+                    //support for HE token transfers
+                    if (isHeToken()){
+                        op_name = "custom_json";
+
+                        cstm_params = new JSONObject();
+
+                        JSONArray required_auths= new JSONArray();
+                        required_auths.put(MainActivity.username);
+
+                        JSONArray required_posting_auths = new JSONArray();
+
+                        cstm_params.put("required_auths", required_auths);
+                        cstm_params.put("required_posting_auths", required_posting_auths);
+                        cstm_params.put("id", getString(R.string.hive_engine_custom_param_network));
+                        //cstm_params.put("json", json_op_details);
+                        cstm_params.put("json",
+                                "{\"contractName\": \"tokens\" , " +
+                                        "\"contractAction\": \"transfer\" , " +
+                                        "\"contractPayload\": {" +
+                                            "\"symbol\": \"" + symbol + "\", " +
+                                            "\"to\": \"" + recipientVal + "\"," +
+                                            "\"quantity\": \"" + String.format("%.3f", amountVal) + "\"," +
+                                            "\"memo\": \"" + memoVal + "\"}}");
+                    }
+
+                    System.out.println(">>>>>>>>>>>>>>custom_params:"+cstm_params.toString());
+                    System.out.println(">>>>>>>>>>>>>>op_name"+op_name.toString());
 
                     //no need to wait for response
                     Utils.queryAPIPost(getContext(), MainActivity.username, activKeyVal,
@@ -216,5 +254,15 @@ public class SendTokenModalDialogFragment extends DialogFragment {
         closeButton.setOnClickListener(v -> {
             dismiss(); // Dismiss the DialogFragment when the close button is clicked
         });
+    }
+
+    public boolean isHeToken() {
+        return heToken;
+    }
+
+    public void setHeToken(boolean heToken, String symbol) {
+        this.heToken = heToken;
+        this.symbol = symbol;
+        System.out.println("<<<<<symbol:"+symbol);
     }
 }
